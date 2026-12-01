@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2965/2966/2967/2968 Option Code Generator</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#1b1f24; --muted:#5b6672;
+    --line:#e2e6ea; --accent:#0b6b5b; --accent-ink:#ffffff; --code:#0b2b3a;
+    --chip:#eef4f2; --warn:#8a5a00; color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#0e1113; --card:#171b1f; --ink:#e8edf1; --muted:#9aa6b1;
+    --line:#2a3138; --accent:#38b59c; --accent-ink:#06211c; --code:#bfe9df;
+    --chip:#15241f; --warn:#e0a94a; color-scheme:dark;
+  }}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,Helvetica,Arial,sans-serif;
+    padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:21px;margin:0 0 2px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  label{display:block;font-weight:600;font-size:13px;margin:0 0 8px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=text]{flex:1;min-width:180px;font:600 20px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    letter-spacing:.5px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+    background:var(--bg);color:var(--ink)}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button{font:600 14px/1 inherit;padding:13px 18px;border:0;border-radius:10px;
+    background:var(--accent);color:var(--accent-ink);cursor:pointer}
+  button.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+  button:active{transform:translateY(1px)}
+  .hint{color:var(--muted);font-size:12.5px;margin:10px 2px 0}
+  .err{color:#c0392b;font-size:13px;margin:10px 2px 0;min-height:1.2em}
+  @media (prefers-color-scheme:dark){.err{color:#ff8a7a}}
+  table{width:100%;border-collapse:collapse;margin-top:20px;display:none}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  td.opt{font-weight:600}
+  td.code{font:600 17px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--code);white-space:nowrap}
+  .copy{font-size:12px;padding:6px 10px;border-radius:8px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-top:20px;display:none}
+  .foot{color:var(--muted);font-size:12px;margin-top:26px;line-height:1.6}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--chip);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2965 / 2966 / 2967 / 2968 Option Code Generator</h1>
+  <p class="sub">Marconi / IFR / Aeroflex 2965 · 2965A · 2966A · 2967 · 2968 radio test sets · offline</p>
+
+  <div class="card">
+    <label for="esn">Instrument ESN &nbsp;<span style="font-weight:400;color:var(--muted)">(the “Serial no.” on SET-UP ▸ SOFTWARE OPTIONS ENABLE — not the rear-panel serial)</span></label>
+    <div class="row">
+      <input id="esn" type="text" inputmode="numeric" placeholder="123456/001" autocomplete="off" spellcheck="false">
+      <button id="go">Generate</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="hint">9 digits, e.g. <code>123456/001</code>. The slash is optional.</div>
+  </div>
+
+  <div class="top" id="top">
+    <strong id="esnEcho"></strong>
+    <button class="ghost copy" id="copyAll">Copy all</button>
+  </div>
+
+  <table id="tbl">
+    <thead><tr><th>Option</th><th>Passcode</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <p class="foot">
+    Enter each 10-digit passcode on the instrument’s SOFTWARE OPTIONS ENABLE screen for the matching option.
+    Codes depend only on the ESN (not the firmware version).
+    100% offline — nothing leaves this page.
+  </p>
+</div>
+
+<script>
+// ---- option table, read verbatim from firmware _pword_options (0x30602C) ----
+// [display name, firmware password-name string]
+var OPTIONS = [
+  ["MAIN CODE",        "MAINCODE"],
+  ["SSB TESTING",      "SSBSSB"],
+  ["PMR",              "PMRPMR"],
+  ["MULTI-AMPS",       "AMPSAMPS"],
+  ["MULTI-TACS",       "TACSTACS"],
+  ["NMT-450/900",      "NMTNMT"],
+  ["MPT 1327",         "MPT1327"],
+  ["GSM",              "GSMGSM"],
+  ["WARPING",          "WARPWARP"],
+  ["DCS 1800",         "DCSDCS"],
+  ["PCS 1900",         "PCSPCS"],
+  ["TETRA MOBILE",     "TETRA"],
+  ["TETRA BASE",       "TETRABS"],
+  ["TETRA DIRECT",     "TETRADM"],
+  ["TETRA PHASE 3.x",  "TETRA30"]
+];
+
+// code = square( polyhash65( esnDigits + passwordName ) )  mod 2^32
+// polyhash65: h = h*65 + byte  ;  square: h*h   (both mod 2^32)
+function passcode(esnDigits, pwName){
+  var s = esnDigits + pwName, h = 0;
+  for (var i=0;i<s.length;i++){
+    h = (Math.imul(h,65) + s.charCodeAt(i)) >>> 0;   // *65 + c, mod 2^32
+  }
+  h = Math.imul(h,h) >>> 0;                           // square, mod 2^32
+  var str = h.toString();
+  while (str.length < 10) str = "0" + str;            // 10 digits, zero-padded
+  return str;
+}
+
+function normalize(esn){
+  var d = esn.replace(/[^0-9]/g,"");
+  return d;
+}
+
+var esnEl=document.getElementById("esn"), errEl=document.getElementById("err"),
+    rows=document.getElementById("rows"), tbl=document.getElementById("tbl"),
+    top=document.getElementById("top"), esnEcho=document.getElementById("esnEcho");
+
+function fmtEsn(d){ return d.length===9 ? d.slice(0,6)+"/"+d.slice(6) : d; }
+
+function generate(){
+  var raw = esnEl.value, d = normalize(raw);
+  errEl.textContent="";
+  if (d.length===0){ errEl.textContent="Enter the ESN."; hide(); return; }
+  if (d.length!==9){ errEl.textContent="ESN must be 9 digits (got "+d.length+"), e.g. 123456/001."; hide(); return; }
+  rows.innerHTML="";
+  for (var i=0;i<OPTIONS.length;i++){
+    var o=OPTIONS[i], code=passcode(d,o[1]);
+    var tr=document.createElement("tr");
+    var td1=document.createElement("td"); td1.className="opt"; td1.textContent=o[0];
+    var td2=document.createElement("td"); td2.className="code"; td2.textContent=code;
+    var td3=document.createElement("td");
+    var b=document.createElement("button"); b.className="ghost copy"; b.textContent="Copy";
+    (function(code,b){ b.onclick=function(){ copy(code,b); }; })(code,b);
+    td3.appendChild(b);
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+    rows.appendChild(tr);
+  }
+  esnEcho.textContent="ESN "+fmtEsn(d);
+  tbl.style.display="table"; top.style.display="flex";
+}
+function hide(){ tbl.style.display="none"; top.style.display="none"; }
+
+function copy(text,btn){
+  var done=function(){ var old=btn.textContent; btn.textContent="Copied"; setTimeout(function(){btn.textContent=old;},900); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,function(){fallback(text,done);}); }
+  else fallback(text,done);
+}
+function fallback(text,done){
+  var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); done(); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+document.getElementById("go").onclick=generate;
+esnEl.addEventListener("keydown",function(e){ if(e.key==="Enter") generate(); });
+document.getElementById("copyAll").onclick=function(){
+  var lines=["ESN "+fmtEsn(normalize(esnEl.value))];
+  for(var i=0;i<OPTIONS.length;i++){ lines.push(OPTIONS[i][0]+"\t"+passcode(normalize(esnEl.value),OPTIONS[i][1])); }
+  copy(lines.join("\n"), document.getElementById("copyAll"));
+};
+esnEl.focus();
+</script>
+</body>
+</html>
